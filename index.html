@@ -784,6 +784,15 @@
             date: normalizeSheetDate(tx.date, tx.createdAt)
           }));
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state.transactions));
+          if (data.profile && data.profile.name) {
+            state.profile = data.profile;
+            localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(state.profile));
+          }
+          if (data.incomeType === 'fixed' || data.incomeType === 'flexible') {
+            state.incomeType = data.incomeType;
+            localStorage.setItem(INCOME_TYPE_STORAGE_KEY, state.incomeType);
+            updateIncomeTypeUI();
+          }
           state.lastUpdated = formatCurrentTime();
           localStorage.setItem(UPDATED_AT_KEY, state.lastUpdated);
           renderAll();
@@ -799,7 +808,11 @@
         await fetch(SHEET_API_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ transactions: state.transactions })
+          body: JSON.stringify({
+            transactions: state.transactions,
+            profile: state.profile,
+            incomeType: state.incomeType
+          })
         });
       } catch (err) {
         console.error('Lỗi đẩy dữ liệu lên Sheet:', err);
@@ -1498,6 +1511,7 @@ Trả về đúng cấu trúc:
       } catch (e) {}
       updateIncomeTypeUI();
       renderWidgetCard();
+      pushToGoogleSheets();
       showToast('💼', type === 'fixed' ? 'Đã chọn: Lương cố định' : 'Đã chọn: Thu nhập linh động');
     }
 
@@ -1632,6 +1646,7 @@ Trả về đúng cấu trúc:
         saveTransactionsToStorage(true, false);
         closeProfileModal();
         renderAll();
+        pushToGoogleSheets();
         showToast('✨', `Đã cập nhật hồ sơ "${finalName}"`);
       } catch (err) {
         showToast('⚠️', 'Ảnh quá lớn, vui lòng chọn ảnh nhẹ hơn hoặc dùng biểu tượng');
