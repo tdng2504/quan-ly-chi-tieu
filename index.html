@@ -62,10 +62,10 @@
     }
   </style>
 </head>
-<body class="text-gray-900 min-h-screen flex flex-col items-center pb-36 selection:bg-emerald-100 selection:text-emerald-900">
+<body id="appBody" class="text-gray-900 min-h-screen flex flex-col items-center pb-36 selection:bg-emerald-100 selection:text-emerald-900">
 
   <!-- Top Navigation / Controls -->
-  <header class="w-full max-w-md px-4 pt-5 pb-2 flex items-center justify-between">
+  <header id="topHeader" class="w-full max-w-md px-4 pt-5 pb-2 flex items-center justify-between">
     <div class="flex items-center gap-2">
       <div class="w-8 h-8 rounded-xl bg-gray-900 text-white flex items-center justify-center font-bold text-sm shadow-sm">
         R
@@ -96,7 +96,7 @@
   </header>
 
   <!-- Main Container -->
-  <main class="w-full max-w-md px-4 mt-2 space-y-4">
+  <main id="mainContainer" class="w-full max-w-md px-4 mt-2 space-y-4">
 
     <!-- ROLLY DASHBOARD WIDGET CARD -->
     <section id="widgetCard" class="bg-white rounded-[24px] p-5 shadow-widget transition-all duration-300 border border-white">
@@ -146,7 +146,7 @@
         </div>
       </div>
 
-      <!-- Income & Expense Rows (Matches Rolly screenshot) -->
+      <!-- Income & Expense Rows -->
       <div class="mt-4 space-y-2.5">
         <div class="flex items-center justify-between text-sm">
           <span class="text-gray-500 font-medium">Thu nhập</span>
@@ -281,7 +281,7 @@
   </main>
 
   <!-- STICKY BOTTOM SMART CHAT INPUT -->
-  <div class="fixed bottom-0 inset-x-0 z-30 bg-gradient-to-t from-[#f3f4f6] via-[#f3f4f6]/95 to-transparent pt-3 pb-4 px-4">
+  <div id="chatInputContainer" class="fixed bottom-0 inset-x-0 z-30 bg-gradient-to-t from-[#f3f4f6] via-[#f3f4f6]/95 to-transparent pt-3 pb-4 px-4">
     <div class="max-w-md mx-auto">
       <!-- Quick Suggestion Chips -->
       <div class="flex items-center gap-1.5 overflow-x-auto pb-2 no-scrollbar">
@@ -319,7 +319,7 @@
     </div>
   </div>
 
-  <!-- TOAST NOTIFICATION (Replaces alert) -->
+  <!-- TOAST NOTIFICATION -->
   <div id="toastBox" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 transform -translate-y-2">
     <div id="toastContent" class="bg-gray-900 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg flex items-center gap-2">
       <span id="toastIcon">✨</span>
@@ -561,7 +561,7 @@
     const GEMINI_KEY_STORAGE = 'rolly_mini_gemini_key_v1';
     const PROFILE_STORAGE_KEY = 'rolly_mini_profile_v1';
     const INCOME_TYPE_STORAGE_KEY = 'rolly_mini_income_type_v1';
-	const SHEET_API_URL = 'https://script.google.com/macros/s/AKfycbw4OWVTtBn-gUrQcYArSc2SSWDbUNeuIjGeEvJ0J7G5Z5o1QWZDjUHJ1-UHjWNgPk2J/exec';
+    const SHEET_API_URL = 'https://script.google.com/macros/s/AKfycbw4OWVTtBn-gUrQcYArSc2SSWDbUNeuIjGeEvJ0J7G5Z5o1QWZDjUHJ1-UHjWNgPk2J/exec';
 
     const PRESET_AVATARS = [
       '🦊', '🐱', '🐶', '🐼', '🐨', '🦁',
@@ -585,17 +585,17 @@
     // ==========================================
     let state = {
       year: 2026,
-      month: 12, // 1 - 12 (Default T12/2026 matching screenshot)
+      month: 12,
       transactions: [],
-      categoryTab: 'expense', // 'expense' | 'income'
-      txFilter: 'all', // 'all' | 'income' | 'expense'
+      categoryTab: 'expense',
+      txFilter: 'all',
       isWidgetOnly: false,
       editType: 'expense',
       lastUpdated: null,
-      incomeType: 'fixed', // 'fixed' (Lương cố định) | 'flexible' (Thu nhập linh động)
+      incomeType: 'fixed',
       profile: {
         name: 'Ví của Tôi',
-        avatarType: 'emoji', // 'emoji' | 'image'
+        avatarType: 'emoji',
         avatarValue: '🦊'
       },
       draftProfile: {
@@ -605,10 +605,9 @@
     };
 
     // ==========================================
-    // 3. INITIALIZATION & SAMPLE DATA
+    // 3. INITIALIZATION & GOOGLE SHEETS SYNC
     // ==========================================
     function getDefaultSampleTransactions() {
-      // Designed so T12/2026 displays Income ₫4,048,000 and Expense ₫850,000 (Net ₫3,198,000) like screenshot!
       return [
         {
           id: 'tx_sample_1',
@@ -658,8 +657,34 @@
       ];
     }
 
+    function applyUrlWidgetMode() {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('widget') === '1') {
+        state.isWidgetOnly = true;
+        const header = document.getElementById('topHeader');
+        const expanded = document.getElementById('expandedSections');
+        const chatBox = document.getElementById('chatInputContainer');
+        const body = document.getElementById('appBody');
+        const main = document.getElementById('mainContainer');
+
+        if (header) header.classList.add('hidden');
+        if (expanded) expanded.classList.add('hidden');
+        if (chatBox) chatBox.classList.add('hidden');
+        if (body) {
+          body.classList.remove('pb-36', 'min-h-screen');
+          body.classList.add('py-2', 'bg-transparent');
+        }
+        if (main) {
+          main.classList.remove('mt-2', 'px-4');
+          main.classList.add('px-2');
+        }
+      }
+    }
+
     function initApp() {
       try {
+        applyUrlWidgetMode();
+
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           state.transactions = JSON.parse(raw);
@@ -699,7 +724,7 @@
         renderEmojiPicker();
         updateIncomeTypeUI();
         renderAll();
-		syncFromGoogleSheets();
+        syncFromGoogleSheets();
       } catch (err) {
         console.error('Lỗi khởi tạo:', err);
         state.transactions = getDefaultSampleTransactions();
@@ -720,14 +745,38 @@
       }
     }
 
+    function normalizeSheetDate(rawDate) {
+      if (!rawDate) return `${state.year}-${String(state.month).padStart(2, '0')}-01`;
+      const str = String(rawDate).trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
+      const d = new Date(str);
+      if (!isNaN(d.getTime())) {
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      }
+      return str.slice(0, 10);
+    }
+
     async function syncFromGoogleSheets() {
       if (!SHEET_API_URL || SHEET_API_URL.includes('DÁN_MÃ_CỦA_BẠN')) return;
       try {
-        const res = await fetch(SHEET_API_URL);
+        const urlWithCacheBust = `${SHEET_API_URL}${SHEET_API_URL.includes('?') ? '&' : '?'}t=${Date.now()}`;
+        const res = await fetch(urlWithCacheBust, { cache: 'no-store' });
         const data = await res.json();
         if (data.status === 'ok' && Array.isArray(data.transactions)) {
-          state.transactions = data.transactions;
+          state.transactions = data.transactions.map(tx => ({
+            ...tx,
+            type: tx.type === 'income' ? 'income' : 'expense',
+            amount: Number(tx.amount) || 0,
+            category: CATEGORIES[tx.category] ? tx.category : 'other',
+            note: String(tx.note || ''),
+            date: normalizeSheetDate(tx.date)
+          }));
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state.transactions));
+          state.lastUpdated = formatCurrentTime();
+          localStorage.setItem(UPDATED_AT_KEY, state.lastUpdated);
           renderAll();
         }
       } catch (err) {
@@ -755,8 +804,6 @@
       const text = inputText.trim();
       const lower = text.toLowerCase();
 
-      // 1. Extract Amount with Vietnamese colloquial units
-      // Supports: 45k, 2.5tr, 2,5 củ, 500 nghìn, 3 lít, 2 xị, 150000, etc.
       let amount = 0;
       let matchedAmountStr = '';
 
@@ -764,18 +811,14 @@
       let matches = [...lower.matchAll(unitRegex)];
 
       if (matches.length > 0) {
-        // Prefer match that has an explicit currency unit, otherwise pick the largest number
         let bestMatch = matches.find(m => m[2]) || matches[matches.length - 1];
         matchedAmountStr = bestMatch[0];
         let rawNumStr = bestMatch[1];
         const unit = (bestMatch[2] || '').toLowerCase();
 
-        // Normalize decimal vs thousand separator
         if (unit) {
-          // With unit like 2.5tr or 2,5 củ -> comma is decimal separator
           rawNumStr = rawNumStr.replace(',', '.');
         } else {
-          // Without unit like 50.000 or 50,000 -> dot/comma is thousand separator if followed by 3 digits
           if (/^\d{1,3}([.,]\d{3})+$/.test(rawNumStr)) {
             rawNumStr = rawNumStr.replace(/[.,]/g, '');
           } else {
@@ -792,7 +835,6 @@
         } else if (['lít', 'lit', 'xị', 'xi'].includes(unit)) {
           amount = Math.round(numVal * 100_000);
         } else {
-          // Plain number: if < 1000 (e.g. "ăn phở 45"), assume 45,000 VND in Vietnamese daily context
           if (numVal > 0 && numVal < 1000) {
             amount = Math.round(numVal * 1_000);
           } else {
@@ -801,7 +843,6 @@
         }
       }
 
-      // 2. Determine Type: Income vs Expense
       const incomeKeywords = [
         'lương', 'luong', 'thưởng', 'thuong', 'bán', 'ban ', 'hoàn tiền', 'hoan tien',
         'lãi', 'lai ', 'thu ', 'nhận', 'nhan ', 'được cho', 'duoc cho', 'mẹ cho', 'me cho',
@@ -827,13 +868,11 @@
       } else if (hasIncomeKw && !hasExpenseKw) {
         type = 'income';
       } else if (hasIncomeKw && hasExpenseKw) {
-        // Check which keyword appears earlier
         const firstInc = Math.min(...incomeKeywords.map(k => lower.indexOf(k)).filter(i => i >= 0));
         const firstExp = Math.min(...expenseKeywords.map(k => lower.indexOf(k)).filter(i => i >= 0));
         type = firstInc <= firstExp ? 'income' : 'expense';
       }
 
-      // 3. Determine Category
       let category = type === 'income' ? 'invest' : 'other';
 
       const categoryRules = [
@@ -882,16 +921,13 @@
       for (const rule of categoryRules) {
         if (rule.keywords.some(kw => lower.includes(kw))) {
           category = rule.id;
-          // Align type if strongly matched
           if (rule.id === 'salary') type = 'income';
           break;
         }
       }
 
-      // 4. Clean Note
       let note = text;
       if (matchedAmountStr) {
-        // Remove the amount token from note if there is descriptive text left
         const stripped = text.replace(new RegExp(escapeRegExp(matchedAmountStr), 'i'), '').replace(/^[-+,\s]+|[-+,\s]+$/g, '').trim();
         if (stripped.length >= 2) {
           note = stripped.charAt(0).toUpperCase() + stripped.slice(1);
@@ -903,7 +939,6 @@
       return { type, amount, category, note };
     }
 
-    // Optional Gemini API Call if User Provided Key
     async function parseWithGeminiAI(inputText, apiKey) {
       const prompt = `Phân tích câu ghi chép tài chính tiếng Việt sau thành JSON thuần túy (không markdown): "${inputText}".
 Trả về đúng cấu trúc:
@@ -954,7 +989,6 @@ Trả về đúng cấu trúc:
         try {
           parsed = await parseWithGeminiAI(rawText, apiKey);
         } catch (err) {
-          // Fallback seamlessly to offline NLP
           parsed = parseVietnameseTransactionOffline(rawText);
         } finally {
           setInputLoading(false);
@@ -968,7 +1002,6 @@ Trả về đúng cấu trúc:
         return;
       }
 
-      // Build date inside currently viewed month (use today's day clamped to month's max days)
       const now = new Date();
       const maxDay = getDaysInMonth(state.year, state.month);
       const day = Math.min(now.getDate(), maxDay);
@@ -999,7 +1032,7 @@ Trả về đúng cấu trúc:
     // ==========================================
     function getMonthTransactions() {
       const prefix = `${state.year}-${String(state.month).padStart(2, '0')}`;
-      return state.transactions.filter(tx => tx.date.startsWith(prefix));
+      return state.transactions.filter(tx => String(tx.date || '').startsWith(prefix));
     }
 
     function renderAll() {
@@ -1045,11 +1078,9 @@ Trả về đúng cấu trúc:
 
       const netChange = totalIncome - totalExpense;
 
-      // Income & Expense
       document.getElementById('totalIncomeDisplay').textContent = formatVND(totalIncome);
       document.getElementById('totalExpenseDisplay').textContent = formatVND(totalExpense);
 
-      // Net Change
       const netEl = document.getElementById('netChangeDisplay');
       if (netChange < 0) {
         netEl.textContent = `-${formatVND(Math.abs(netChange))}`;
@@ -1059,7 +1090,6 @@ Trả về đúng cấu trúc:
         netEl.className = 'text-lg font-bold text-gray-900 tabular-nums tracking-tight';
       }
 
-      // Metric 1: Average Net Income per Day based on "Kiểu Thu Nhập"
       const daysInMonth = getDaysInMonth(state.year, state.month);
       let divisorDays = daysInMonth;
       let modeTagText = `Cố định (/${daysInMonth} ngày)`;
@@ -1093,11 +1123,9 @@ Trả về đúng cấu trúc:
         : `Thu nhập linh động: ${formatVND(Math.max(0, netChange))} ÷ ${divisorDays} ngày đã qua = +${formattedPerDay} VND/Ngày.`;
       document.getElementById('formulaDayText').textContent = `• ${modeExplanation}`;
 
-      // Metric 2: Bank Interest 12 months @ 8.5%/year on Net Change
       const interest12m = netChange > 0 ? Math.round(netChange * 0.085) : 0;
       document.getElementById('bankInterestDisplay').textContent = `+${interest12m.toLocaleString('en-US')} VND`;
 
-      // Last Updated
       document.getElementById('lastUpdatedDisplay').textContent = state.lastUpdated || formatCurrentTime();
     }
 
@@ -1168,7 +1196,6 @@ Trả về đúng cấu trúc:
         return;
       }
 
-      // Group transactions by date
       const byDate = {};
       for (const tx of monthTxs) {
         if (!byDate[tx.date]) byDate[tx.date] = [];
@@ -1315,7 +1342,6 @@ Trả về đúng cấu trúc:
       }
     }
 
-    // Edit Modal Functions
     function populateCategorySelect() {
       const select = document.getElementById('editCategory');
       select.innerHTML = Object.values(CATEGORIES)
@@ -1393,7 +1419,6 @@ Trả về đúng cấu trúc:
       showToast('🗑️', 'Đã xóa giao dịch');
     }
 
-    // Settings Modal Functions
     function openSettingsModal() {
       document.getElementById('clearConfirmBox').classList.add('hidden');
       document.getElementById('settingsModal').classList.remove('hidden');
@@ -1461,9 +1486,7 @@ Trả về đúng cấu trúc:
       state.incomeType = type;
       try {
         localStorage.setItem(INCOME_TYPE_STORAGE_KEY, type);
-      } catch (e) {
-        // Ignore storage error
-      }
+      } catch (e) {}
       updateIncomeTypeUI();
       renderWidgetCard();
       showToast('💼', type === 'fixed' ? 'Đã chọn: Lương cố định' : 'Đã chọn: Thu nhập linh động');
@@ -1560,7 +1583,6 @@ Trả về đúng cấu trúc:
       reader.onload = function(e) {
         const img = new Image();
         img.onload = function() {
-          // Compress & crop square to 160x160px so localStorage stays lightweight
           const canvas = document.createElement('canvas');
           const size = 160;
           canvas.width = size;
@@ -1598,7 +1620,7 @@ Trả về đúng cấu trúc:
 
       try {
         localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(state.profile));
-        saveTransactionsToStorage(true);
+        saveTransactionsToStorage(true, false);
         closeProfileModal();
         renderAll();
         showToast('✨', `Đã cập nhật hồ sơ "${finalName}"`);
@@ -1660,8 +1682,13 @@ Trả về đúng cấu trúc:
       }, 2800);
     }
 
-    // Start app on load
+    // Start app on load & auto-refresh when returning to app
     window.addEventListener('DOMContentLoaded', initApp);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        syncFromGoogleSheets();
+      }
+    });
   </script>
 </body>
 </html>
