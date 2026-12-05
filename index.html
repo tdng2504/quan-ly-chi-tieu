@@ -665,7 +665,7 @@
           state.transactions = JSON.parse(raw);
         } else {
           state.transactions = getDefaultSampleTransactions();
-          saveTransactionsToStorage(false);
+          saveTransactionsToStorage(false, false);
         }
 
         const savedUpdated = localStorage.getItem(UPDATED_AT_KEY);
@@ -707,14 +707,14 @@
       }
     }
 
-    function saveTransactionsToStorage(updateTimestamp = true) {
+    function saveTransactionsToStorage(updateTimestamp = true, syncCloud = true) {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state.transactions));
         if (updateTimestamp) {
           state.lastUpdated = formatCurrentTime();
           localStorage.setItem(UPDATED_AT_KEY, state.lastUpdated);
         }
-        pushToGoogleSheets(); // Tự động đẩy dữ liệu mới lên Google Sheets
+        if (syncCloud) pushToGoogleSheets();
       } catch (e) {
         showToast('⚠️', 'Không thể lưu vào bộ nhớ trình duyệt');
       }
